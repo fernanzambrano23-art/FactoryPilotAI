@@ -1,0 +1,526 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FactoryPilot AI</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f4;color:#18342e;font:16px system-ui}header{background:#143b32;color:white;padding:24px 5%}main{max-width:1200px;margin:auto;padding:24px}section{background:white;border:1px solid #dce5e1;border-radius:12px;padding:20px;margin-bottom:16px}h1,h2{margin:0 0 14px}h2{font-size:20px}button,input,select{font:inherit;padding:9px;border:1px solid #b9ccc4;border-radius:6px;margin:4px}button{background:#17664f;color:white;cursor:pointer}button.secondary{background:white;color:#17664f}label{display:inline-block}input[type=number]{width:85px}.stations,.kpis{display:flex;gap:12px;flex-wrap:wrap}.station,.kpi{flex:1;min-width:150px;background:#edf5f0;border-radius:8px;padding:14px}.station input[type=text]{width:100%;margin:4px 0}.station.active{background:#a7e5bb}.kpi strong{display:block;font-size:26px}table{width:100%;border-collapse:collapse}td,th{padding:10px;text-align:left;border-bottom:1px solid #ddd}#status{white-space:pre-wrap;color:#315c4d}#command{width:min(95%,650px)}small{color:#577269}.bar{height:10px;background:#2c9270;border-radius:4px} .flow{display:flex;gap:10px;flex-wrap:wrap}.flow div{flex:1;min-width:130px;padding:16px;background:#e8eeec;border-radius:8px}.flow div.active{background:#a7e5bb}/* FACTORYPILOT AI - DISEÑO INDUSTRIAL V2 */header {
+    background: linear-gradient(120deg, #102e28, #17664f);
+    padding: 30px;
+}
+
+.station {
+    border-top: 4px solid #17664f;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.kpi strong {
+    font-size: 32px;
+    color: #17664f;
+}
+
+section {
+    border-radius: 16px;
+    box-shadow: 0 4px 18px #102e2810;
+}</style>
+<header><h1>FactoryPilot AI</h1>Laboratorio de simulación productiva · Eventos discretos
+</header>
+
+<style>
+.menu-lateral {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 230px;
+    height: 100vh;
+    background: #143b32;
+    color: white;
+    padding: 25px 15px;
+    z-index: 1000;
+    overflow-y: auto;
+}
+
+.menu-lateral h2 {
+    color: white;
+    font-size: 23px;
+}
+
+.menu-lateral small {
+    color: #b8d6ca;
+}
+
+.menu-lateral a {
+    display: block;
+    color: white;
+    text-decoration: none;
+    padding: 15px;
+    margin-top: 10px;
+    border-radius: 8px;
+    transition: background 0.2s;
+}
+
+.menu-lateral a:hover {
+    background: #28745d;
+}
+
+body {
+    padding-left: 230px;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+@media (max-width: 800px) {
+    body {
+        padding-left: 0;
+    }
+
+    .menu-lateral {
+        position: static;
+        width: 100%;
+        height: auto;
+    }
+
+    .menu-lateral a {
+        display: inline-block;
+        padding: 10px;
+    }
+}
+</style>
+
+<nav class="menu-lateral">
+    <h2>FactoryPilot AI</h2>
+    <small>SIMULACIÓN INDUSTRIAL</small>
+
+    <hr>
+
+    <a href="#stations">⚙ Constructor</a>
+
+    <a href="#flow">🏭 Simulación</a>
+
+    <a href="#kpis">📊 Indicadores</a>
+
+    <a href="#comparison">📈 Escenarios</a>
+
+    <a href="#command">💬 Asistente</a>
+
+    <hr>
+
+    <small>FactoryPilot AI · V2.0</small>
+</nav>
+
+<main>
+<form hidden>{% csrf_token %}</form><section><h2>01 / Constructor de línea</h2><div id="stations" class="stations"></div><button onclick="add()">+ Estación</button><div>
+<div style="background:#edf5f0;
+            padding:16px;
+            border-radius:12px;
+            margin:15px 0;">
+
+    <h3>Configuración de operarios</h3>
+
+    <label>Modalidad de trabajo:
+
+        <select id="modo_operarios"
+                onchange="actualizarOperarios()">
+
+            <option value="compartidos">
+                Operarios compartidos
+            </option>
+
+            <option value="asignados">
+                Operarios por estación
+            </option>
+
+        </select>
+
+    </label>
+
+    <div id="asignacion_operarios"></div>
+
+</div>
+
+<label>Operarios
+ <input id="ops" type="number" min="1" max="29" value="2"></label><label>Horas <input id="hours" type="number" min="0.1" max="24" value="8"></label><label>Llegada cada (min) <input id="arrival" type="number" min="0.1" value="4"></label></div><input id="name" placeholder="Nombre del modelo" value="Línea inicial"><button onclick="save()">Guardar</button><button class="secondary" onclick="loadList()">Consultar modelos</button><select id="saved" onchange="loadModel()"><option>Modelos guardados</option></select><p><button onclick="run()">Simular</button><button onclick="compare()">Comparar 3 escenarios</button></p></section><section><h2>02 / Reproducción de eventos</h2><div id="flow" class="flow"></div><label>
+    Velocidad de reproducción:
+    <select id="speed">
+        <option value="0.5">0.5x - Lenta</option>
+        <option value="1" selected>1x - Normal</option>
+        <option value="2">2x - Rápida</option>
+        <option value="5">5x - Acelerada</option>
+        <option value="10">10x - Máxima</option>
+    </select>
+</label><p id="clock">Sin simulación</p><button onclick="play()">Reproducir / reiniciar</button><button class="secondary" onclick="clearInterval(timer)">Pausar</button></section><section><h2>03 / Indicadores</h2><div id="kpis" class="kpis">Ejecuta una simulación.</div><div id="detail"></div></section><section><h2>04 / Comparación</h2><div id="comparison">Sin escenarios calculados.</div></section><section><h2>05 / Asistente de comandos</h2><input id="command" placeholder="Asigna 3 operarios y simula 8 horas"><button onclick="command()">Ejecutar</button><button onclick="voice()">🎙 Voz</button><p><small>Prueba: estación 2 a 5 minutos; asigna 3 operarios; compara escenarios.</small></p><p id="status" role="status"></p></section></main>
+<script>
+const $=id=>document.getElementById(id); let stations=[{nombre:'Preparación',tiempo:4},{nombre:'Ensamblaje',tiempo:6},{nombre:'Inspección',tiempo:5}], result=null,timer,models=[];const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function draw(){ $('stations').innerHTML=stations.map((s,i)=>`<div class="station"><small>ESTACIÓN ${i+1}</small><input type="text" value="${esc(s.nombre)}" onchange="stations[${i}].nombre=this.value"><label>Minutos <input type="number" min="0.1" step="0.1" value="${s.tiempo}" onchange="stations[${i}].tiempo=+this.value"></label><div><button class="secondary" onclick="move(${i},-1)">←</button><button class="secondary" onclick="move(${i},1)">→</button><button class="secondary" onclick="removeStation(${i})">Quitar</button></div></div>`).join('');}
+function add(){if(stations.length<6){stations.push({nombre:'Estación '+(stations.length+1),tiempo:5});draw()}}function removeStation(i){if(stations.length>3){stations.splice(i,1);draw()}}function move(i,d){if(i+d>=0&&i+d<stations.length){[stations[i],stations[i+d]]=[stations[i+d],stations[i]];draw()}}
+function model(){return {estaciones:stations,operarios:+$('ops').value,horas:+$('hours').value,llegada:+$('arrival').value}}function setModel(m){stations=m.estaciones;$('ops').value=m.operarios;$('hours').value=m.horas;$('arrival').value=m.llegada;draw()}
+async function api(accion,extra={}){try{let r=await fetch('/api/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':document.querySelector('[name=csrfmiddlewaretoken]').value},body:JSON.stringify({accion,modelo:model(),...extra})});let j=await r.json();if(!r.ok)throw Error(j.error||'Error');$('status').textContent='Operación completada.';return j}catch(e){$('status').textContent=e.message;return null}}
+async function save(){await api('guardar',{nombre:$('name').value});await loadList()}async function loadList(){let j=await api('listar');if(j){models=j.modelos;$('saved').innerHTML='<option value="">Seleccionar modelo</option>'+models.map((m,i)=>`<option value="${i}">${esc(m.nombre)}</option>`).join('')}}function loadModel(){let i=$('saved').value;if(i!==''){setModel(models[+i].datos);$('name').value=models[+i].nombre}}
+function show(r){clearInterval(timer);result=r;$('kpis').innerHTML=[['Producción',r.produccion],['Unidades/h',r.productividad],['Espera media (min)',r.espera],['Pendientes',r.pendientes],['Uso operarios (%)',r.utilizacion_operarios],['Proyección 5 jornadas',r.prediccion_5_jornadas]].map(([k,v])=>`<div class="kpi"><small>${k}</small><strong>${v}</strong></div>`).join('');$('detail').innerHTML='<p>Utilización por estación (tiempo procesando)</p>'+r.estaciones.map(s=>`<p>${esc(s.nombre)} · ${s.utilizacion}% · espera ${s.espera} min</p><div class="bar" style="width:${Math.max(0,Math.min(100,s.utilizacion))}%"></div>`).join('');$('flow').innerHTML=r.estaciones.map(s=>`<div>${esc(s.nombre)}</div>`).join('');$('clock').textContent='Lista para reproducir.'}
+async function run(){let r=await api('simular');if(r)show(r)}function showComparison(a){let best=[...a].sort((x,y)=>y.resultado.produccion-x.resultado.produccion||x.modelo.operarios-y.modelo.operarios)[0];$('comparison').innerHTML='<table><tr><th>Escenario</th><th>Operarios</th><th>Producción</th><th>Espera (min)</th></tr>'+a.map(x=>`<tr><td>${esc(x.nombre)}</td><td>${x.modelo.operarios}</td><td>${x.resultado.produccion}</td><td>${x.resultado.espera}</td></tr>`).join('')+'</table><p>Recomendación según producción y, en empate, menor personal: <b>'+esc(best.nombre)+'</b>. No incluye costos.</p>';show(a[0].resultado);mostrarGraficos(a);}async function compare(){let j=await api('comparar');if(j)showComparison(j.escenarios)}
+
+
+function mostrarGraficos(a) {
+    const maxProduccion = Math.max(
+        1, ...a.map(x => x.resultado.produccion)
+    );
+
+    const maxEspera = Math.max(
+        1, ...a.map(x => x.resultado.espera)
+    );
+
+    const colores = [
+        '#94a3b8',
+        '#4299d1',
+        '#219570'
+    ];
+
+    function grafico(titulo, campo, maximo, unidad) {
+        return `
+        <article style="
+            flex:1;
+            min-width:240px;
+            background:#f4f8f6;
+            border:1px solid #dce5e1;
+            padding:20px;
+            border-radius:12px;
+        ">
+            <h3>${titulo}</h3>
+
+            ${a.map((x,i) => `
+                <p style="margin-bottom:6px">
+                    ${esc(x.nombre)}
+                    <strong style="float:right">
+                        ${x.resultado[campo]} ${unidad}
+                    </strong>
+                </p>
+
+                <div style="
+                    background:#dce5e1;
+                    height:24px;
+                    border-radius:6px;
+                    overflow:hidden;
+                    margin-bottom:18px;
+                ">
+                    <div style="
+                        width:${100*x.resultado[campo]/maximo}%;
+                        height:100%;
+                        background:${colores[i]};
+                        border-radius:6px;
+                    "></div>
+                </div>
+            `).join('')}
+        </article>`;
+    }
+
+    $('comparison').insertAdjacentHTML(
+        'beforeend',
+        `<div style="
+            display:flex;
+            flex-wrap:wrap;
+            gap:16px;
+            margin-top:24px;
+        ">
+            ${grafico(
+                'Producción por escenario',
+                'produccion',
+                maxProduccion,
+                'und.'
+            )}
+
+            ${grafico(
+                'Tiempo promedio de espera',
+                'espera',
+                maxEspera,
+                'min'
+            )}
+        </div>`
+    );
+}
+
+function play() {
+    if (!result) {
+        $('clock').textContent = 'Primero ejecuta una simulación.';
+        return;
+    }
+
+    clearInterval(timer);
+
+    let i = 0;
+    let done = 0;
+    let active = result.estaciones.map(() => new Set());
+    let queue = result.estaciones.map(() => new Set());
+    let events = result.eventos;
+
+    function render(time) {
+        $('flow').innerHTML = result.estaciones.map((s, j) => {
+            let working = active[j].size > 0;
+            let waiting = queue[j].size;
+
+            return `
+            <article style="
+                flex:1;
+                min-width:190px;
+                background:white;
+                border:2px solid ${working ? '#219570' : '#b5c9c0'};
+                border-radius:14px;
+                padding:16px;
+                text-align:center;
+            ">
+                <strong>ESTACIÓN ${j + 1}</strong>
+
+                <p style="font-weight:bold">
+                    ${esc(s.nombre)}
+                </p>
+
+                <svg viewBox="0 0 200 150"
+                     style="width:100%;max-width:240px">
+
+                    <rect x="35" y="15" width="130"
+                          height="85" rx="8"
+                          fill="${working ? '#219570' : '#789087'}"/>
+
+                    <rect x="50" y="30" width="100"
+                          height="45" rx="4"
+                          fill="#dce8e2"/>
+
+                    <rect x="65" y="40" width="70"
+                          height="25" rx="3"
+                          fill="#18342e"/>
+
+                    <circle cx="145" cy="87" r="6"
+                            fill="${working ? '#86efac' : '#d1d5db'}"/>
+
+                    <rect x="5" y="105" width="190"
+                          height="27" rx="5"
+                          fill="#50665b"/>
+
+                    ${Array.from({length:12}, (_, k) =>
+                        `<rect x="${10 + k * 15}" y="108"
+                               width="8" height="21"
+                               fill="#9fb4aa"/>`
+                    ).join('')}
+
+                    ${working ? `
+                    <!-- OPERARIO VISUAL -->
+<g transform="translate(172,38)">
+    <circle cx="0" cy="0" r="8"
+        fill="#d9ad87"/>
+
+    <path d="M-10 -3 Q0 -20 10 -3 Z"
+        fill="#f4c430"/>
+
+    <rect x="-10" y="10" width="20"
+        height="28" rx="4"
+        fill="#f4b844"/>
+
+    <rect x="-10" y="22" width="20"
+        height="4" fill="#fff4cf"/>
+
+    <path d="M-10 14 L-19 28"
+        stroke="#d9ad87"
+        stroke-width="5"/>
+
+    <path d="M10 14 L16 28"
+        stroke="#d9ad87"
+        stroke-width="5"/>
+
+    <path d="M-5 38 V60 M5 38 V60"
+        stroke="#344d45"
+        stroke-width="7"/>
+</g>
+ 
+<g>
+    <rect x="85" y="103" width="30"
+          height="28" rx="3"
+          fill="#c99958"/>
+
+    <rect x="98" y="103" width="5"
+          height="28" fill="#efd3a2"/>
+
+    <animateTransform
+        attributeName="transform"
+        type="translate"
+        values="0 0; 60 0"
+        dur="0.16s"
+        repeatCount="1"
+        fill="freeze"/>
+</g>
+
+                    ` : ''}
+
+                    ${Array.from(
+                        {length:Math.min(waiting,3)},
+                        (_, k) => `
+                        <rect x="${8 + k * 23}" y="105"
+                              width="20" height="23" rx="2"
+                              fill="#c99958"/>
+                        `
+                    ).join('')}
+
+                </svg>
+
+                <p style="
+                    color:${working ? '#17664f' : '#64748b'};
+                    font-weight:bold;
+                ">
+                    ${working ? '● PROCESANDO' : '● DISPONIBLE'}
+                </p>
+
+                <p>Procesando: ${active[j].size}</p>
+                <p>Productos en espera: ${waiting}</p>
+
+            </article>`;
+        }).join('');
+
+        $('clock').textContent =
+            'Minuto ' + time +
+            ' | Productos terminados: ' + done;
+    }
+
+    render(0);
+
+    timer = setInterval(() => {
+        if (i >= events.length) {
+            clearInterval(timer);
+            $('clock').textContent =
+                'Reproducción finalizada | Terminados: ' + done;
+            return;
+        }
+
+        let time = events[i][0];
+
+        while (i < events.length && events[i][0] === time) {
+            let [t, p, j, s] = events[i++];
+
+            if (j < 0) {
+                done++;
+                continue;
+            }
+
+            if (s === 'espera') queue[j].add(p);
+
+            if (s === 'proceso') {
+                queue[j].delete(p);
+                active[j].add(p);
+            }
+
+            if (s === 'salida') active[j].delete(p);
+        }
+
+        render(time);
+
+    }, 160 / Number(document.getElementById('speed').value));
+}
+
+async function command(){let j=await api('asistente',{texto:$('command').value});if(j){setModel(j.modelo);if(j.resultado)show(j.resultado);if(j.escenarios)showComparison(j.escenarios);$('status').textContent=j.mensaje}}function voice(){let R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){$('status').textContent='Navegador sin reconocimiento de voz; utiliza texto.';return}let r=new R();r.lang='es-EC';r.onresult=e=>{$('command').value=e.results[0][0].transcript;command()};r.onerror=e=>$('status').textContent='Voz: '+e.error;r.start()}draw();
+function actualizarOperarios() {
+
+    const modo = $('modo_operarios').value;
+    const panel = $('asignacion_operarios');
+
+    $('ops').readOnly = modo === 'asignados';
+
+    if (modo === 'compartidos') {
+        panel.innerHTML = '';
+        return;
+    }
+
+    stations.forEach(s => {
+        if (!s.operarios) {
+            s.operarios = 1;
+        }
+    });
+
+    panel.innerHTML = stations.map((s, i) => `
+        <label style="display:block;padding:8px;">
+            ${esc(s.nombre)}
+
+            <input type="number"
+                min="1"
+                max="30"
+                step="1"
+                value="${s.operarios}"
+                onchange="cambiarAsignacion(${i},this)">
+        </label>
+    `).join('');
+
+    calcularTotalOperarios();
+}
+
+
+function cambiarAsignacion(i, input) {
+
+    const cantidad = Number(input.value);
+
+    const totalOtros = stations.reduce(
+        (total, s, j) =>
+            total + (j === i ? 0 : Number(s.operarios || 1)),
+        0
+    );
+
+    if (!Number.isInteger(cantidad) ||
+        cantidad < 1 ||
+        totalOtros + cantidad > 30) {
+
+        input.value = stations[i].operarios;
+
+        $('status').textContent =
+            'Asignación inválida. Máximo 30 operarios.';
+
+        return;
+    }
+
+    stations[i].operarios = cantidad;
+
+    calcularTotalOperarios();
+}
+
+
+function calcularTotalOperarios() {
+
+    $('ops').value = stations.reduce(
+        (total, s) => total + Number(s.operarios || 1),
+        0
+    );
+}
+
+
+const drawOriginal = draw;
+
+draw = function() {
+    drawOriginal();
+    actualizarOperarios();
+};
+
+
+model = function() {
+
+    return {
+        estaciones: stations,
+        operarios: Number($('ops').value),
+        horas: Number($('hours').value),
+        llegada: Number($('arrival').value),
+        modo_operarios: $('modo_operarios').value
+    };
+};
+
+
+setModel = function(m) {
+
+    stations = m.estaciones;
+
+    $('ops').value = m.operarios;
+
+    $('hours').value = m.horas;
+
+    $('arrival').value = m.llegada;
+
+    $('modo_operarios').value =
+        m.modo_operarios || 'compartidos';
+
+    draw();
+};
+
+
+actualizarOperarios();
+
+</script></html>
